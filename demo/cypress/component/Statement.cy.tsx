@@ -1,7 +1,7 @@
 import { Statement } from "../../../packages/iotix-editor/src/components/Statement";
 
 // Regression test for "Statement.tsx's isOpen default can never be false"
-// (see main report: useState((props.isOpen || true) as boolean) - `X || true`
+// (useState((props.isOpen || true) as boolean) - `X || true`
 // is always true regardless of X). Nothing currently passes isOpen={false}
 // (latent bug), so this mounts the component directly rather than through
 // the public IotixEditor tree.
@@ -37,8 +37,8 @@ describe("Statement isOpen default", () => {
   });
 });
 
-// Regression test for "bodyPadding prop never passed by any caller" (see
-// main report: no caller supplies bodyPadding, and without a default,
+// Regression test for "bodyPadding prop never passed by any caller"
+// (no caller supplies bodyPadding, and without a default,
 // `paddingLeft: \`${props.bodyPadding}px\`` computed the invalid CSS value
 // "undefinedpx" - silently dropped by the browser instead of applying any
 // left padding at all).

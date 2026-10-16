@@ -61,8 +61,8 @@ describe("IotixEditor (shared cross-repo scenarios)", () => {
     scenarios.rendersDuplicateValuedParamsAsSeparateRows(sel);
   });
 
-  // Regression test for keying param rows by raw value instead of index (see
-  // main report: two freshly-added/identical-valued params get the same
+  // Regression test for keying param rows by raw value instead of index
+  // (two freshly-added/identical-valued params get the same
   // React key). A pure element-count check doesn't catch this (React still
   // renders both DOM nodes either way, and Expression's own props-resync
   // fix happens to paper over the downstream symptom) - assert directly on
@@ -92,8 +92,8 @@ describe("IotixEditor (shared cross-repo scenarios)", () => {
     scenarios.rootAddButtonRendersWithoutCrashing(sel);
   });
 
-  // Regression test for the "_" root-statement crash bug (see main report:
-  // Block.tsx's root "+" button read language.statements["_"] with no `?.`
+  // Regression test for the "_" root-statement crash bug
+  // (Block.tsx's root "+" button read language.statements["_"] with no `?.`
   // guard, unlike every other lookup in the same file).
   it("does not crash when the language has no '_' root entry", () => {
     mountEditor(empty as unknown as Program, languageMissingRoot as unknown as Language);
@@ -102,7 +102,7 @@ describe("IotixEditor (shared cross-repo scenarios)", () => {
 });
 
 // Regression test for the "can't hot-swap a loaded program after mount" bug
-// (see main report: IotixEditor.tsx seeds program/visualProgram/textProgram
+// (IotixEditor.tsx seeds program/visualProgram/textProgram
 // via useState(props.X) once, with no useEffect to resync on prop changes).
 // This is inherently React-specific (re-rendering an already-mounted
 // component with new props), unlike the shared accordion-DOM scenarios above.
@@ -164,14 +164,14 @@ function ParamEditHarness() {
 }
 
 // Regression test for Expression.tsx never resyncing from props.expressionValue
-// (see main report: `expressionString` was seeded via useState(props.expressionValue)
+// (`expressionString` was seeded via useState(props.expressionValue)
 // once, with no useEffect to resync on prop changes — same missing-resync
 // pattern as IotixEditor.tsx's program/language/settings, item 4).
 //
 // Uses an "if" statement's *condition* rather than a command param: Block.tsx
 // keys CompoundStatement by `statement.id` (stable), but CmdStatement keys
-// each param's wrapper div by the param's raw *value* (see the separate
-// duplicate-key bug report) — changing a param's value there remounts a
+// each param's wrapper div by the param's raw *value*
+// — changing a param's value there remounts a
 // fresh Expression instance, which would trivially show the right value
 // even without a resync fix and defeat this regression test.
 const ifProgram = {
@@ -235,8 +235,8 @@ describe("CmdStatement stale local-state mirror", () => {
   });
 });
 
-// Regression test for "remove(index) reused for two call signatures" (see
-// main report: CmdStatement.tsx's remove was used both as the per-param
+// Regression test for "remove(index) reused for two call signatures"
+// (CmdStatement.tsx's remove was used both as the per-param
 // remove handler and, unmodified, as the whole-statement onRemove handler —
 // which Statement.tsx calls with zero arguments — so removing one param
 // used to also (or instead) remove the entire statement).
@@ -265,7 +265,7 @@ describe("CmdStatement per-param vs whole-statement removal", () => {
 });
 
 // Regression tests for the hardcoded, always-on GDPR/analytics consent modal
-// (see main report: no settings flag to disable it, no persistence — it
+// (no settings flag to disable it, no persistence — it
 // reappeared on every page load and analytics tracked regardless of the
 // modal's state). Fixed behavior: analytics/the modal are opt-in via
 // settings.analytics.enabled (default false, see defaultSettings.ts), and
@@ -327,7 +327,7 @@ describe("Analytics consent", () => {
 });
 
 // Regression tests for the "defaultSettings.textEditor.enabled is unreachable"
-// bug (see main report: IotixEditor.tsx used to force textEditor.enabled
+// bug (IotixEditor.tsx used to force textEditor.enabled
 // to false at mount/resync regardless of what props.settings/defaultSettings
 // said, so a consumer explicitly requesting the text editor visible on load
 // could never get it).
@@ -352,7 +352,7 @@ describe("Text editor visibility setting", () => {
 });
 
 // Regression test for "text-editor debounce race can lose in-progress edits"
-// (see main report: TextEditor.tsx's resync useEffect unconditionally
+// (TextEditor.tsx's resync useEffect unconditionally
 // overwrote editorContent on any props.program change, including one
 // triggered by an unrelated visual-editor action landing during the 1s
 // debounce window after typing - discarding the uncommitted typed text).
@@ -428,7 +428,7 @@ describe("Adding statements assigns an id immediately", () => {
 });
 
 // Regression test for "root-level add-statement suggestions use wrong
-// parent name" (see main report: Block.tsx's searchSuggestions() filtered
+// parent name" (Block.tsx's searchSuggestions() filtered
 // on `props.parent?.name`, which is undefined at the root level, instead of
 // the locally-computed `parent.name` that defaults to "_" - so a statement
 // restricted to the root via `parents: ["_"]` never showed up as a root
@@ -461,7 +461,7 @@ describe("Root-level add-statement suggestions", () => {
 });
 
 // Regression test for "id-bearing vs id-stripped program view asymmetry"
-// (see main report: onProgramChange received the id-bearing program while
+// (onProgramChange received the id-bearing program while
 // the text editor's own view of the same program has ids stripped -
 // IotixEditor.tsx generates ids purely as an internal React-key
 // concern from an id-less props.program on every mount, and the host never
@@ -483,7 +483,7 @@ function hasAnyId(node: unknown): boolean {
 }
 
 // Regression test for "setRecommendedStatements called inside loop instead
-// of after" (see main report: Block.tsx's searchSuggestions() called the
+// of after" (Block.tsx's searchSuggestions() called the
 // state setter once per language.statements entry with a single array
 // mutated in place across iterations, instead of once after the loop with
 // the finished list).
@@ -567,7 +567,7 @@ describe("IotixEditor undo/redo empty-stack guard", () => {
 });
 
 // Regression test for the other half of "structure-type command params being
-// unrenderable/unbound" (see main report): rendersBoundStructureParamValues
+// unrenderable/unbound": rendersBoundStructureParamValues
 // above only proves the INITIAL bound value renders correctly. This proves
 // editing one of those values actually round-trips all the way out through
 // onProgramChange, not just updating some local/uncontrolled copy. Expression's
@@ -597,7 +597,7 @@ describe("CmdStatement structure param edit propagation (shared cross-repo scena
 });
 
 // Regression test for "mobile-responsive default state inverted between
-// platforms" (see main report: iotix-react defaults to showing the visual
+// platforms" (iotix-react defaults to showing the visual
 // editor pane on mobile, iotixng defaulted to showing the text editor pane
 // instead - same product, opposite default behavior on a phone). Shared
 // with iotixng's equivalent check in IotixVpProgram.cy.ts.

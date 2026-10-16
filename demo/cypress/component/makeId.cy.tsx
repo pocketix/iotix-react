@@ -1,8 +1,8 @@
 import { generateIds } from "../../../packages/iotix-editor/src/util/makeId";
 import type { Program } from "../../../packages/iotix-editor/src/model/language.model";
 
-// Regression test for "no id-collision detection in util/makeId.ts" (see
-// main report: a caller-supplied program with pre-existing duplicate ids
+// Regression test for "no id-collision detection in util/makeId.ts"
+// (a caller-supplied program with pre-existing duplicate ids
 // produced duplicate React keys - generateIds() only filled in ids for
 // id-less nodes, it never checked whether an *existing* id collided with
 // another node's id elsewhere in the tree).

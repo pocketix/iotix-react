@@ -50,7 +50,7 @@ describe("capabilityAndVariablesReplacers boundary anchoring", () => {
 });
 
 // Regression test for "capability names are sanitized but variable labels
-// are not" (see main report: createCapabilitiesFromDeviceAndCapabilityTemplate.ts
+// are not" (createCapabilitiesFromDeviceAndCapabilityTemplate.ts
 // strips whitespace/operators/dots from device.deviceName, but
 // createVariablesFromDevice.ts didn't - a variable label containing a
 // space embeds an invalid token into condition strings once its label is
