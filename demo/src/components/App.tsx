@@ -4,7 +4,8 @@ import { PrimeReactProvider } from "primereact/api";
 import "primereact/resources/themes/lara-light-cyan/theme.css";
 import { More } from "./More";
 import "primeicons/primeicons.css";
-import { OpenAPI, ProgramService } from "../generated";
+import { apiBaseUrl } from "../util/backend";
+import { ProgramService } from "../generated";
 import { defaultProgram } from "../util/defaultProgram";
 import { defaultMetaLanguage } from "../util/defaultMetaLanguage";
 import { Program as ProgramModel } from "iotix-react/dist/types/model/language.model";
@@ -17,20 +18,6 @@ import {
 import { Toast } from "primereact/toast";
 import {IotixEditor} from "iotix-react";
 
-const getCurrentBaseUrl = () => {
-  const fullUrl = window.location.href as string;
-
-  const url = new URL(fullUrl);
-
-  if (process.env.REACT_BACKEND_URL) {
-      return process.env.REACT_BACKEND_URL;
-  }
-
-  return `${url.protocol}//${url.hostname}:${(url.port && url.port !== "80" && url.port !== "443") ? ":3000" : "/api"}`
-};
-
-OpenAPI.BASE = `${getCurrentBaseUrl()}`;
-
 function App() {
   const [program, setProgram] = useState(defaultProgram);
   const [metaLanguage, setMetaLanguage] = useState(defaultMetaLanguage);
@@ -38,7 +25,6 @@ function App() {
     capabilityId: string
   })[]);
   const [variables, setVariables] = useState([] as Variable[]);
-  const [evaluateButtonEnabled, setEvaluateButtonEnabled] = useState(false);
   const toast = useRef<Toast>(null);
 
   const replaceProgramWithSerializedCapabilitiesAndParameters = (program: ProgramModel) =>
@@ -51,19 +37,19 @@ function App() {
       .then((value) => {
         const commands = serializedToReadableCapabilityAndVariablesReplacer(value, capabilities, variables);
 
-        if (!toast || !toast.current) {
-          return;
-        }
-
-        toast.current.show(commands.map(
+        toast.current?.show(commands.length ? commands.map(
           (command: { name: string, params: string }) => ({
             severity: "info",
             summary: "Triggered capabilities",
             detail: `Triggered capability ${command.name} with parameters ${JSON.stringify(command.params)}`
           })
-        ));
+        ) : {severity: "info", summary: "Triggered capabilities", detail: "The program triggered no capabilities."});
       })
-      .catch((error) => console.log(error));
+      .catch((error) => toast.current?.show({
+        severity: "error",
+        summary: "Evaluation failed",
+        detail: error.body?.message ?? error.message
+      }));
   };
 
   return (
@@ -79,11 +65,10 @@ function App() {
       <IotixEditor language={metaLanguage}
                       program={program}
                       level={0}
-                      onProgramChange={(changedProgram: ProgramModel) => {
-                 setProgram(changedProgram);
-                 setEvaluateButtonEnabled(true);
-               }}
-                      menu={<><Button icon="pi pi-bolt" onClick={() => onProgramTrigger(program)} disabled={!evaluateButtonEnabled}/></>} />
+                      onProgramChange={(changedProgram: ProgramModel) => setProgram(changedProgram)}
+                      menu={apiBaseUrl ?
+                        <><Button icon="pi pi-bolt" onClick={() => onProgramTrigger(program)}/></> :
+                        undefined} />
     </PrimeReactProvider>
   );
 }

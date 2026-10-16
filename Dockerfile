@@ -8,7 +8,10 @@ RUN npm install -g npm@11.2.0
 COPY . .
 RUN npm run install:all
 
-RUN npm run build:demo
+# Base URL of the demo backend, e.g. /api with API_URL set at run time (see
+# demo/10-api-url.conf.template). Empty builds the offline demo without Evaluate.
+ARG API_BASE_URL=""
+RUN REACT_APP_API_BASE_URL=$API_BASE_URL npm run build:demo
 
 # Stage 2: Serve the React app using Nginx
 FROM nginx:alpine

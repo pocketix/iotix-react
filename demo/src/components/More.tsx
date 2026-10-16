@@ -8,7 +8,8 @@ import { createVariablesFromDevice } from "../util/createVariablesFromDevice";
 import {
   createCapabilitiesFromDeviceAndCapabilityTemplate
 } from "../util/createCapabilitiesFromDeviceAndCapabilityTemplate";
-import { Group, GroupService, Program, ProgramService, Version } from "../generated";
+import { Group, Program, Version } from "../generated";
+import { apiBaseUrl, GroupService, ProgramService } from "../util/backend";
 import { Language, Statement, Variable } from "iotix-react/dist/types/model/meta-language.model";
 import {serializedToReadableCapabilityAndVariablesReplacer} from "../util/capabilityAndVariablesReplacers";
 import {preventDefaults} from "../util/preventDefaults";
@@ -325,9 +326,9 @@ const More = (props: {
               <i className="pi pi-ellipsis-h"></i> - Open an expression editor.
             </p>
 
-            <p className="m-0">
-              <i className="pi pi-bolt"></i> - Execute the program on the backend.
-            </p>
+            {apiBaseUrl ? <p className="m-0">
+              <i className="pi pi-bolt"></i> - Evaluate the program on the backend and show the triggered capabilities.
+            </p> : <></>}
 
             <p className="m-0">
               <i className="pi pi-upload"></i> - Persist changes (unavailable in the demo).
