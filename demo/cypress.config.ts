@@ -1,10 +1,20 @@
 import { defineConfig } from "cypress";
+import viteConfig from "./vite.config";
+import { coverageEnabled, registerCoverageTasks, withCoverage } from "./cypress/coverage";
 
 export default defineConfig({
   component: {
     devServer: {
       framework: "react",
       bundler: "vite",
+      viteConfig: () => (coverageEnabled ? withCoverage(viteConfig) : viteConfig),
+    },
+    setupNodeEvents(on, config) {
+      if (coverageEnabled) {
+        registerCoverageTasks(on);
+      }
+
+      return config;
     },
     // Desktop-sized viewport: both editors have separate mobile-responsive
     // show/hide CSS for the visual/text panes (and default to OPPOSITE

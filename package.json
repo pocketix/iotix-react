@@ -11,7 +11,8 @@
     "install:all": "npm ci --maxsockets 1 --workspace packages/iotix-editor && npm ci --maxsockets 1 --workspace demo && npm ci --maxsockets 1",
     "test:component": "npm run build:lib && npm run cypress:run --workspace demo",
     "test:e2e": "npm run build:lib && npm run test:e2e --workspace demo",
-    "typecheck:cypress": "npm run typecheck:cypress --workspace demo"
+    "typecheck:cypress": "npm run typecheck:cypress --workspace demo",
+    "test:coverage": "rm -rf .nyc_output && npm run cypress:run:coverage --workspace demo && nyc report --reporter=text --reporter=text-summary"
   },
   "author": "Petr John",
   "contributors": [
