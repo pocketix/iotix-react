@@ -12,7 +12,9 @@
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
-    "types": ["cypress", "node"]
+    "types": ["cypress", "node"],
+    // The shared scenarios in iotix-shared-tests are plain JavaScript.
+    "allowJs": true
   },
   "include": ["**/*.ts", "**/*.tsx"]
 }
