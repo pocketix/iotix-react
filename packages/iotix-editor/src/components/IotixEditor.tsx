@@ -229,6 +229,15 @@ const IotixEditor = (props: {
   }
 
   const header = <span>Language</span>;
+  // The dialog edits the language in use now, not the one the editor was
+  // mounted with: a later props.language (e.g. the host switching device
+  // groups) would otherwise be reverted by Ok.
+  const openLanguageDialog = () => {
+    setLanguageString(JSON.stringify(language, null, 2));
+    setLanguageSyntaxError(false);
+    setDialogVisible(true);
+  };
+
   const confirmLanguageDialog = () => {
     setDialogVisible(false);
     clearTimeout(timer);
@@ -289,7 +298,7 @@ const IotixEditor = (props: {
         <div className="menu-center">
           {settings.menu?.enableUndo ? <Button  icon="pi pi-undo" disabled={undoList.length < 1} onClick={undo}></Button> : <></>}
           {settings.menu?.enableRedo ? <Button  icon="pi pi-refresh" disabled={redoList.length < 1} onClick={redo}></Button> : <></>}
-          {settings.menu?.enableLang ? <Button  icon="pi pi-cog" onClick={() => setDialogVisible(true)}></Button> : <></>}
+          {settings.menu?.enableLang ? <Button  icon="pi pi-cog" onClick={openLanguageDialog}></Button> : <></>}
           {settings.menu?.enableSync ? <Button  icon="pi pi-sync" severity={settings.common.manualSync ? "info" : "secondary"} onClick={onToggleManualSync}/> : <></>}
           {props?.menu ? props?.menu : ""}
         </div>
