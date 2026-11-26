@@ -1,6 +1,7 @@
 import { Dialog } from "primereact/dialog";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "./Expression.css";
+import "./Validation.css";
 import { Button } from "primereact/button";
 import { InputTextarea } from "primereact/inputtextarea";
 import { Dropdown } from "primereact/dropdown";
@@ -8,7 +9,7 @@ import { Language, Variable } from "../model/meta-language.model";
 import { InputText } from "primereact/inputtext";
 import { preventDefaults } from "../util/preventDefaults";
 import { captureAnalyticsEvent } from "../util/analytics";
-import { isValidExpressionSyntax } from "../util/checkExpressionSyntax";
+import { Severity, checkEditorCondition } from "../util/violations";
 
 const Expression = (props: {
   language: Language,
@@ -16,15 +17,34 @@ const Expression = (props: {
   color: string,
   backgroundColor: string,
   blockType?: string,
-  onExpressionValueChanged?: CallableFunction
+  onExpressionValueChanged?: CallableFunction,
+  /**
+   * "condition" (the default): the value is a condition, which the dialog
+   * checks against the interpreter's grammar and the language's variables.
+   * "value": a command parameter, a literal value the interpreter does not
+   * parse, so it is not checked.
+   */
+  kind?: "condition" | "value",
+  /** Outlines the inline field: a validation problem points at this value. */
+  severity?: Severity,
+  /** The validation messages for this value, as the inline field's tooltip. */
+  problemText?: string
 }) => {
   const variables = props.language.variables;
   const [visible, setVisible] = useState(false);
-  const [syntaxError, setSyntaxError] = useState(false);
   const [expressionString, setExpressionString] = useState(props.expressionValue?.toString() ? props.expressionValue : "");
   const [selectedVariable, setSelectedVariable] = useState({} as Variable);
   const textAreaRef = useRef({} as HTMLTextAreaElement);
   const [isChanged, setIsChanged] = useState(false);
+  const checksCondition = (props.kind ?? "condition") === "condition";
+
+  // Checked whenever the dialog shows a condition: when it opens (a pasted or
+  // loaded condition is checked right away) and on every edit.
+  const problems = useMemo(
+    () => visible && checksCondition ? checkEditorCondition(expressionString ?? "", props.language) : [],
+    [visible, checksCondition, expressionString, props.language]
+  );
+  const hasProblems = problems.length > 0;
 
   useEffect(() => {
     setExpressionString(props.expressionValue?.toString() ? props.expressionValue : "");
@@ -56,7 +76,6 @@ const Expression = (props: {
 
   const updateExpression = (value: string) => {
     setExpressionString(value);
-    setSyntaxError(!isValidExpressionSyntax(value));
     setIsChanged(true);
   };
 
@@ -93,7 +112,7 @@ const Expression = (props: {
   const footer = <>
     <Button  label="Cancel" icon="pi pi-times" onClick={() => setVisible(false)}
             className="p-button-text" />
-    <Button  label="Ok" icon="pi pi-check" disabled={syntaxError} onClick={setExpressionAndClose} autoFocus />
+    <Button  label="Ok" icon="pi pi-check" disabled={hasProblems} onClick={setExpressionAndClose} autoFocus />
   </>;
 
   const header = <>
@@ -102,8 +121,8 @@ const Expression = (props: {
 
   return (
     <>
-      <div className="p-inputgroup">
-        <InputText className="input-field" value={expressionString} onChange={(e) => updateExpression(e.target.value)}
+      <div className={`p-inputgroup ${props.severity ? `field-${props.severity}` : ""}`}>
+        <InputText className="input-field" value={expressionString} title={props.problemText || undefined} onChange={(e) => updateExpression(e.target.value)}
                    onClick={preventDefaults} onBlur={(e) => onBlur(e.target.value)}/>
         <Button  icon="pi pi-ellipsis-h" onClick={(event) => {
           setVisible(true);
@@ -124,12 +143,20 @@ const Expression = (props: {
           <Dropdown value={selectedVariable} onChange={(e) => setSelectedVariable(e.value)}
                     options={variables} optionLabel="label" className={"grow"}
                     placeholder="Use a variable" />
-          <Button  label="Add" icon="pi pi-plus" disabled={syntaxError} onClick={addVariable} outlined />
+          <Button  label="Add" icon="pi pi-plus" onClick={addVariable} outlined />
         </div>
-        <InputTextarea value={expressionString} className={`text-area ${syntaxError ? "error" : ""}`} ref={textAreaRef}
+        <InputTextarea value={expressionString} className={`text-area ${hasProblems ? "error" : ""}`} ref={textAreaRef}
                        onChange={(e) => {
                          updateExpression(e.target.value);
                        }} rows={5} cols={30} />
+        {hasProblems ?
+          <div className="validation-messages expression-problems">
+            {problems.map((problem, index) =>
+              <div key={index} className="validation-message error" data-rule={problem.rule}>
+                <i className="pi pi-exclamation-triangle"></i>
+                <span>{problem.message}</span>
+              </div>)}
+          </div> : <></>}
       </Dialog>
     </>
   );

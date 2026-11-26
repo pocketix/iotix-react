@@ -8,7 +8,7 @@ import {
 import "./CompoundStatement.css";
 import { Expression } from "./Expression";
 import { Block } from "./Block";
-import { checkPosition } from "../util/checkPosition";
+import { ViolationMap, severityOf, statementViolations, toProblems, violationsAt } from "../util/violations";
 
 const defaultStatementLanguage: Statement = {
   name: "if",
@@ -34,10 +34,18 @@ const CompoundStatement = (props: {
   onDown: CallableFunction,
   onRemove: CallableFunction,
   onStatementChanged: CallableFunction,
-  onOpen?: CallableFunction
+  onOpen?: CallableFunction,
+  /** The statement's path in the program, e.g. `block[0].block[1]`. */
+  path?: string,
+  violations?: ViolationMap
 }) => {
   const statementFromLanguage = props.language.statements[props.statement.name];
-  const correctPosition = checkPosition(props.position, props.blockLength, props.language, props.statement, props.parent, props.level);
+  const path = props.path ?? `block[${props.position}]`;
+  const label = statementFromLanguage?.label ?? props.statement.name;
+  const ownViolations = statementViolations(props.violations, path);
+  const conditionViolations = violationsAt(props.violations, `${path}.condition`);
+  const conditionSeverity = severityOf(conditionViolations);
+  const correctPosition = severityOf(ownViolations) !== "error";
   const updating = false;
   const backgroundColor = (correctPosition) ?
     (updating ? "#00AA00" : (statementFromLanguage?.backgroundColor ?? defaultStatementLanguage.backgroundColor ?? "")) :
@@ -65,28 +73,33 @@ const CompoundStatement = (props: {
 
   return (
     <StatementComponent
-      title={statementFromLanguage?.label ?? props.statement.name}
-      icon={correctPosition ? (statementFromLanguage.icon ?? defaultStatementLanguage.icon ?? "") : props.language.err.icon}
-      color={correctPosition ? (statementFromLanguage.color ?? defaultStatementLanguage.color ?? "") : props.language.err.color}
+      title={label}
+      icon={correctPosition ? (statementFromLanguage?.icon ?? defaultStatementLanguage.icon ?? "") : props.language.err.icon}
+      color={correctPosition ? (statementFromLanguage?.color ?? defaultStatementLanguage.color ?? "") : props.language.err.color}
       backgroundColor={backgroundColor}
-      error={(correctPosition) ? "" : "Wrong position!"}
+      error={correctPosition ? "" : ownViolations.map(violation => violation.message).join("\n")}
+      problems={toProblems(label, ownViolations)}
+      path={path}
       isOpen={props.isOpen}
       onUp={up}
       onDown={down}
       onRemove={remove}
       onOpen={props?.onOpen}
       header={
-        statementFromLanguage.extensions?.enableCondition ?
-          <div className="condition">
+        statementFromLanguage?.extensions?.enableCondition ?
+          <div className={`condition ${conditionSeverity ? `field-${conditionSeverity}` : ""}`} data-path={`${path}.condition`}>
             <Expression language={props.language} expressionValue={props.statement.condition} blockType={props.statement.name}
-                        onExpressionValueChanged={expressionValueChanged} color={(statementFromLanguage.color ?? defaultStatementLanguage.color ?? "")}
+                        severity={conditionSeverity}
+                        problemText={conditionViolations.map(violation => violation.message).join("\n")}
+                        onExpressionValueChanged={expressionValueChanged} color={(statementFromLanguage?.color ?? defaultStatementLanguage.color ?? "")}
                         backgroundColor={backgroundColor} />
           </div> :
           <></>
       }
       body={
-        <Block block={props.statement.block} language={props.language} parent={props.statement as any}
-               level={props.level + 1} onUpdate={blockUpdate} />
+        <Block block={Array.isArray(props.statement.block) ? props.statement.block : []} language={props.language}
+               parent={props.statement as any} parentLabel={label}
+               level={props.level + 1} path={`${path}.block`} violations={props.violations} onUpdate={blockUpdate} />
       }
     />
   );

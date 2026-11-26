@@ -4,7 +4,8 @@ import { Program as ProgramModel, Block as BlockModel } from "../model/language.
 import { Language } from "../model/meta-language.model";
 import { TextEditor } from "./TextEditor";
 import "./Program.css";
-import { ReactNode, useEffect, useRef, useState } from "react";
+import "./Validation.css";
+import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { EditorSettings, TextEditorSettings, VisualEditorSettings } from "../model/editor-settings.model";
 import { defaultSettings } from "../util/defaultSettings";
 import { generateIds, removeIds } from "../util/makeId";
@@ -14,6 +15,7 @@ import { Dialog } from "primereact/dialog";
 import { PrimeReactProvider } from "primereact/api";
 import { captureAnalyticsEvent, setAnalyticsConsent } from "../util/analytics";
 import { hasStoredConsent, storeConsent } from "../util/analyticsConsent";
+import { indexViolations, validateEditorProgram } from "../util/violations";
 
 const IotixEditor = (props: {
   program: ProgramModel,
@@ -41,6 +43,15 @@ const IotixEditor = (props: {
   const [mobileClosedVisualEditor, setMobileClosedVisualEditor] = useState(false);
 
   const [settings, setSettings] = useState(() => props?.settings ?? defaultSettings);
+
+  // The text editor's JSON error, while its text does not parse.
+  const [textError, setTextError] = useState(null as string | null);
+
+  // The program shown in the visual editor, checked against the current
+  // language (also after a text-editor commit or a language dialog change).
+  // Each statement shows the violations at its own path.
+  const violations = useMemo(() => validateEditorProgram(visualProgram, language), [visualProgram, language]);
+  const violationMap = useMemo(() => indexViolations(violations), [violations]);
 
   const analyticsEnabled = settings.analytics?.enabled ?? false;
   const isAgreeVisible = analyticsEnabled && !hasConsented;
@@ -297,11 +308,16 @@ const IotixEditor = (props: {
 
       <div className="program">
         {settings.visualEditor?.enabled ? <div className={`visual-editor ${!mobileClosedVisualEditor ? "mobile-open" : ""}`}>
-          <Block block={visualProgram.block} language={language} level={0}
+          {textError ?
+            <div className="validation-message error text-error-banner">
+              <i className="pi pi-exclamation-triangle"></i>
+              <span>The text has a JSON error; the visual editor shows the last valid program.</span>
+            </div> : <></>}
+          <Block block={visualProgram.block} language={language} level={0} path="block" violations={violationMap}
                  onUpdate={(block: BlockModel) => updateVisualProgram({...program, block})}/>
         </div> : <></>}
         {settings.textEditor?.enabled ? <div className={`text-editor ${mobileClosedVisualEditor ? "mobile-open" : ""}`}>
-          <TextEditor program={textProgram}
+          <TextEditor program={textProgram} onErrorChange={setTextError}
                       onProgramChange={(newProgram: ProgramModel) => updateTextProgram({...newProgram})}/>
         </div> : <></>}
       </div>

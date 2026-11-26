@@ -1,7 +1,9 @@
 import "./Statement.css";
+import "./Validation.css";
 import { ReactNode, useState } from "react";
 import {Button} from "primereact/button";
 import {preventDefaults} from "../util/preventDefaults";
+import { Problem, severityOf } from "../util/violations";
 
 const Statement = (props: {
   error: string;
@@ -18,8 +20,17 @@ const Statement = (props: {
   onDown: CallableFunction;
   onRemove: CallableFunction;
   onOpen?: CallableFunction;
+  /** Validation messages, shown under the header. */
+  problems?: Problem[];
+  /** The statement's path in the program, e.g. `block[0].block[1]`. */
+  path?: string;
 }) => {
 	const [isOpen, setIsOpen] = useState(props.isOpen ?? true);
+	const problems = props.problems ?? [];
+	// A red marker for an error (`error` set, or any problem that is not just
+	// unfinished), an amber one for blocks that only are not finished yet.
+	const severity = props.error ? "error" : severityOf(problems);
+	const tooltip = props.error || problems.map(problem => problem.text).join("\n");
 
 	const toggleAccordion = () => {
 		setIsOpen(!isOpen);
@@ -50,9 +61,9 @@ const Statement = (props: {
 	};
 
 	return (
-		<div className="accordion" title={props.error ?? ""}>
+		<div className={`accordion ${severity ? `validation-${severity}` : ""}`} title={tooltip ?? ""} data-path={props.path}>
 			<div
-				className={props.error ? "accordion-header error" : "accordion-header"}
+				className={`accordion-header ${severity ?? ""}`}
 				onClick={toggleAccordion}
 			>
 				<div className="accordion-header-left">
@@ -101,6 +112,15 @@ const Statement = (props: {
 						></span>
 					</div>
 			</div>
+
+			{problems.length ?
+				<div className="validation-messages">
+					{problems.map((problem, index) =>
+						<div key={index} className={`validation-message ${problem.incomplete ? "incomplete" : "error"}`} data-rule={problem.rule}>
+							<i className={`pi ${problem.incomplete ? "pi-info-circle" : "pi-exclamation-triangle"}`}></i>
+							<span>{problem.text}</span>
+						</div>)}
+				</div> : <></>}
 
 			<div
 				className={`accordion-body ${isOpen ? "open" : "closed"}`}

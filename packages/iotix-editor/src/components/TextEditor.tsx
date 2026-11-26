@@ -2,13 +2,21 @@ import {Program} from "../model/language.model";
 import { useEffect, useRef, useState } from "react";
 import {InputTextarea} from "primereact/inputtextarea";
 import "./TextEditor.css"
+import "./Validation.css";
 import { captureAnalyticsEvent } from "../util/analytics";
 
-const TextEditor = (props: { program: Program, onProgramChange: CallableFunction }) => {
+const TextEditor = (props: {
+	program: Program,
+	onProgramChange: CallableFunction,
+	/** Called with the JSON error's message while the text is invalid, and null once it is valid again. */
+	onErrorChange?: (error: string | null) => void
+}) => {
   const convertProgramToEditorContent = (program: Program) => JSON.stringify(program.block, null, 2);
 
 	const [editorContent, setEditorContent] = useState(convertProgramToEditorContent(props.program));
-	const [syntaxError, setSyntaxError] = useState(false);
+	const [syntaxError, setSyntaxError] = useState(null as string | null);
+	const onErrorChange = useRef(props.onErrorChange);
+	onErrorChange.current = props.onErrorChange;
 	const [timer, setTimer] = useState(undefined as NodeJS.Timeout | undefined);
 	const [changed, setChanged] = useState(false);
 	// True while a keystroke's debounce hasn't committed yet - guards the
@@ -23,7 +31,15 @@ const TextEditor = (props: { program: Program, onProgramChange: CallableFunction
     }
 
     setEditorContent(convertProgramToEditorContent(props.program))
+    setSyntaxError(null);
   }, [props.program]);
+
+  useEffect(() => {
+    onErrorChange.current?.(syntaxError);
+  }, [syntaxError]);
+
+  // A hidden text editor has no error to show.
+  useEffect(() => () => onErrorChange.current?.(null), []);
 
   useEffect(() => {
     return () => {
@@ -36,7 +52,13 @@ const TextEditor = (props: { program: Program, onProgramChange: CallableFunction
 	const timerHandler = (blockAsString: string) => {
 		try {
 			const block = JSON.parse(blockAsString);
-			setSyntaxError(false);
+
+			if (!Array.isArray(block)) {
+				setSyntaxError("Expected a JSON array of statements");
+				return;
+			}
+
+			setSyntaxError(null);
 
 			setEditorContent(blockAsString);
 			props.onProgramChange({
@@ -44,7 +66,7 @@ const TextEditor = (props: { program: Program, onProgramChange: CallableFunction
 				block
 			});
 		} catch (e) {
-			setSyntaxError(true);
+			setSyntaxError(e instanceof Error ? e.message : String(e));
 		}
 		finally {
 			setTimer(undefined);
@@ -75,11 +97,18 @@ const TextEditor = (props: { program: Program, onProgramChange: CallableFunction
 	}
 
 	return (
-		<InputTextarea className={`text-area ${syntaxError ? "error" : ""}`}
-			value={editorContent}
-			onChange={(e) => onProgramChange(e.target.value)}
-			onBlur={onTextOutputChange}
-		/>
+		<div className="text-editor-content">
+			<InputTextarea className={`text-area ${syntaxError ? "error" : ""}`}
+				value={editorContent}
+				onChange={(e) => onProgramChange(e.target.value)}
+				onBlur={onTextOutputChange}
+			/>
+			{syntaxError ?
+				<div className="validation-message error text-editor-error">
+					<i className="pi pi-exclamation-triangle"></i>
+					<span>{syntaxError}</span>
+				</div> : <></>}
+		</div>
 	)
 
 }

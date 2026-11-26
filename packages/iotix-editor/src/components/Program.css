@@ -104,3 +104,7 @@
 .p-togglebutton-label {
     visibility: hidden; /* Hide the text content */
 }
+
+.text-error-banner {
+    margin-bottom: 10px;
+}
