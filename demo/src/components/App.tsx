@@ -16,7 +16,14 @@ import {
   serializedToReadableCapabilityAndVariablesReplacer
 } from "../util/capabilityAndVariablesReplacers";
 import { Toast } from "primereact/toast";
-import {IotixEditor} from "iotix-react";
+import {IotixEditor, defaultSettings} from "iotix-react";
+
+// ANALYTICS=1 when building or starting the demo turns on PostHog tracking,
+// behind the editor's consent dialog. Off by default, e.g. in the public demo.
+const editorSettings = {
+  ...defaultSettings,
+  analytics: { enabled: process.env.REACT_APP_ANALYTICS === "1" }
+};
 
 function App() {
   const [program, setProgram] = useState(defaultProgram);
@@ -63,6 +70,7 @@ function App() {
               onVariablesChange={setVariables} />
       </div>
       <IotixEditor language={metaLanguage}
+                      settings={editorSettings}
                       program={program}
                       level={0}
                       onProgramChange={(changedProgram: ProgramModel) => setProgram(changedProgram)}

@@ -2,11 +2,11 @@ import { mount } from "@cypress/react";
 
 Cypress.Commands.add("mount", mount);
 
-// The library initializes PostHog analytics as a side effect of import
-// (see packages/iotix-editor/src/index.tsx) — stub it out so component
-// tests don't depend on network access to posthog.iotix.org.
+// The library starts PostHog once analytics is enabled and consented to,
+// which some specs do. Stub PostHog Cloud so component tests don't depend
+// on network access to it.
 beforeEach(() => {
-  cy.intercept("https://posthog.iotix.org/**", { statusCode: 200, body: {} });
+  cy.intercept("https://*.posthog.com/**", { statusCode: 200, body: {} });
 });
 
 // npm run test:coverage: hand the spec's istanbul counters to the Node side
