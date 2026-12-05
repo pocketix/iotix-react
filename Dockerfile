@@ -13,7 +13,10 @@ RUN npm run install:all
 ARG API_BASE_URL=""
 # 1 turns on PostHog tracking behind the consent dialog.
 ARG ANALYTICS=""
-RUN REACT_APP_API_BASE_URL=$API_BASE_URL npm run build:demo
+# The path the demo is served under behind a proxy that strips it, e.g.
+# /iotix-react (the pocketix landing page's); empty for /
+ARG PUBLIC_URL=""
+RUN REACT_APP_API_BASE_URL=$API_BASE_URL PUBLIC_URL=$PUBLIC_URL npm run build:demo
 
 # Stage 2: Serve the React app using Nginx
 FROM nginx:alpine
