@@ -24,6 +24,14 @@ FROM nginx:alpine
 # Copy the build files from the previous stage to the NGINX server directory
 COPY --from=build /app/demo/build /usr/share/nginx/html
 
+# Built for a path, the page asks for its files under it (/iotix-react/static/…):
+# serve them there too, so the image works whether a proxy strips the path or not
+ARG PUBLIC_URL=""
+RUN if [ -n "$PUBLIC_URL" ]; then \
+      mkdir -p "$(dirname "/usr/share/nginx/html$PUBLIC_URL")" && \
+      ln -s /usr/share/nginx/html "/usr/share/nginx/html$PUBLIC_URL"; \
+    fi
+
 # Expose port 80 to the outside world
 EXPOSE 80
 
