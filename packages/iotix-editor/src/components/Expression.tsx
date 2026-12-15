@@ -141,7 +141,7 @@ const Expression = (props: {
       }>
         <div className="dialog-menu">
           <Dropdown value={selectedVariable} onChange={(e) => setSelectedVariable(e.value)}
-                    options={variables} optionLabel="label" className={"grow"}
+                    options={variables} optionLabel="label" className={"grow"} panelClassName="expression-variable-panel"
                     placeholder="Use a variable" />
           <Button  label="Add" icon="pi pi-plus" onClick={addVariable} outlined />
         </div>

@@ -22,11 +22,31 @@
 
 .dialog-menu {
     display: flex;
+    gap: 0.5rem;
     margin-bottom: 5px;
 }
 
+/* min-width: 0 lets the dropdown shrink below its label's width, so a long
+   variable name is cut off with an ellipsis instead of pushing Add out of the
+   dialog on a phone. */
 .grow {
-    flex-grow: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.dialog-menu > .p-button {
+    flex-shrink: 0;
+}
+
+/* The open list shows every name in full: it may be wider than the closed
+   field, but never wider than the screen, and long names wrap. */
+.expression-variable-panel {
+    max-width: calc(100vw - 1rem);
+}
+
+.expression-variable-panel .p-dropdown-item {
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 @media screen and (max-width: 767px) {
