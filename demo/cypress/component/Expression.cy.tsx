@@ -44,3 +44,40 @@ describe("Expression syntax validation (shared cross-repo scenario)", () => {
     scenarios.acceptsWellFormedExpression(common, "5451.Relay1 == 1");
   });
 });
+
+// Regression test for the variable picker in the expression dialog: on a
+// phone, picking a long variable name pushed the Add button out of the
+// dialog. The open list must show the name in full and stay on screen; once
+// picked, the closed field cuts the name off and Add stays inside the dialog.
+// iotixng has the same test in IotixVpProgram.cy.ts.
+describe("Expression variable picker on a phone", () => {
+  const longName = "Water Level.lvl_measurement_percent_full";
+
+  it("shows a long name in full while picking and keeps Add inside the dialog", () => {
+    cy.viewport(360, 780);
+    const lang = {
+      ...languageWithRelay,
+      variables: [...languageWithRelay.variables, { id: longName, label: longName }],
+    };
+    cy.mount(<Expression {...baseProps({ language: lang })} />);
+
+    cy.get(common.expressionEllipsisButton).click({ force: true });
+    cy.get(".p-dialog .p-dropdown").click();
+    cy.contains(".p-dropdown-item", longName).should("be.visible").then(([item]) => {
+      expect(item.scrollWidth, "the open list shows the name in full").to.be.at.most(item.clientWidth);
+      expect(item.getBoundingClientRect().right, "the open list stays on screen").to.be.at.most(360);
+    });
+    cy.contains(".p-dropdown-item", longName).click();
+
+    cy.get(".p-dialog .p-dropdown").should("contain.text", "Water Level");
+    cy.get(".p-dialog").then(([dialog]) => {
+      const box = dialog.getBoundingClientRect();
+      const field = dialog.querySelector(".p-dropdown")!.getBoundingClientRect();
+      cy.contains(".p-dialog button", "Add").should("be.visible").then(([button]) => {
+        const add = button.getBoundingClientRect();
+        expect(add.right, "Add ends inside the dialog").to.be.at.most(box.right);
+        expect(add.left, "Add starts after the field").to.be.at.least(field.right);
+      });
+    });
+  });
+});
