@@ -46,6 +46,13 @@
 
 .expression-variable-panel .p-dropdown-item {
     white-space: normal;
+}
+
+/* Each piece of a name (up to and including a dot) stays on one line when it
+   fits, so a line breaks at a dot first; a piece wider than the list wraps. */
+.expression-variable-panel .variable-part {
+    display: inline-block;
+    max-width: 100%;
     overflow-wrap: anywhere;
 }
 

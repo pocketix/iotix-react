@@ -109,6 +109,12 @@ const Expression = (props: {
     setVisible(false);
   };
 
+  // In the open list a long name wraps after a dot first ("Water Level." |
+  // "lvl_measurement_percent_full"); a piece wider than the list breaks anywhere.
+  const variableItem = (option: { label: string }) =>
+    option.label.split(/(?<=\.)/).map((part, index) =>
+      <span key={index} className="variable-part">{part}</span>);
+
   const footer = <>
     <Button  label="Cancel" icon="pi pi-times" onClick={() => setVisible(false)}
             className="p-button-text" />
@@ -142,7 +148,7 @@ const Expression = (props: {
         <div className="dialog-menu">
           <Dropdown value={selectedVariable} onChange={(e) => setSelectedVariable(e.value)}
                     options={variables} optionLabel="label" className={"grow"} panelClassName="expression-variable-panel"
-                    placeholder="Use a variable" />
+                    itemTemplate={variableItem} placeholder="Use a variable" />
           <Button  label="Add" icon="pi pi-plus" onClick={addVariable} outlined />
         </div>
         <InputTextarea value={expressionString} className={`text-area ${hasProblems ? "error" : ""}`} ref={textAreaRef}
