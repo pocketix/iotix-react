@@ -54,11 +54,12 @@ const IotixEditor = (props: {
   const violationMap = useMemo(() => indexViolations(violations), [violations]);
 
   const analyticsEnabled = settings.analytics?.enabled ?? false;
+  const analyticsApiHost = settings.analytics?.apiHost;
   const isAgreeVisible = analyticsEnabled && !hasConsented;
 
   useEffect(() => {
-    setAnalyticsConsent(analyticsEnabled && hasConsented);
-  }, [analyticsEnabled, hasConsented]);
+    setAnalyticsConsent(analyticsEnabled && hasConsented, analyticsApiHost);
+  }, [analyticsEnabled, hasConsented, analyticsApiHost]);
 
   const previousSettingsProp = useRef(props.settings);
   const previousProgramProp = useRef(props.program);
@@ -180,7 +181,7 @@ const IotixEditor = (props: {
 
   const handleAgreeClose = () => {
     storeConsent();
-    setAnalyticsConsent(true);
+    setAnalyticsConsent(true, analyticsApiHost);
     captureAnalyticsEvent('data_analysis_agreed', {
       timestamp: new Date().toISOString(),
       vpl_version: 'vpl_old'

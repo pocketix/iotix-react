@@ -9,7 +9,9 @@ type EditorSettings = {
 }
 
 type AnalyticsSettings = {
-  enabled: boolean
+  enabled: boolean,
+  /** Where events go; defaults to PostHog Cloud (US). A host may route them through its own domain. */
+  apiHost?: string
 }
 
 type MenuSettings = {

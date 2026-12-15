@@ -20,9 +20,14 @@ import {IotixEditor, defaultSettings} from "iotix-react";
 
 // ANALYTICS=1 when building or starting the demo turns on PostHog tracking,
 // behind the editor's consent dialog. Off by default, e.g. in the public demo.
+// POSTHOG_HOST sends the events through another address, e.g. a path on the
+// demo's own domain that forwards to PostHog; empty for PostHog Cloud.
 const editorSettings = {
   ...defaultSettings,
-  analytics: { enabled: process.env.REACT_APP_ANALYTICS === "1" }
+  analytics: {
+    enabled: process.env.REACT_APP_ANALYTICS === "1",
+    apiHost: process.env.REACT_APP_POSTHOG_HOST || undefined
+  }
 };
 
 function App() {
