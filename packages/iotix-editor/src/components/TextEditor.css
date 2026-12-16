@@ -14,3 +14,14 @@
 .text-area.error {
     color: red !important;
 }
+
+/* The text area takes the height the JSON error under it leaves. */
+.text-editor-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.text-editor-content > .text-area {
+    flex: 1 1 auto;
+}

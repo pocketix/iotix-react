@@ -11,13 +11,29 @@ RUN npm run install:all
 # Base URL of the demo backend, e.g. /api with API_URL set at run time (see
 # demo/10-api-url.conf.template). Empty builds the offline demo without Evaluate.
 ARG API_BASE_URL=""
-RUN REACT_APP_API_BASE_URL=$API_BASE_URL npm run build:demo
+# 1 turns on PostHog tracking behind the consent dialog.
+ARG ANALYTICS=""
+# Where the tracking events go, e.g. https://example.org/app/e7 forwarding to
+# PostHog (see the README); empty for PostHog Cloud.
+ARG POSTHOG_HOST=""
+# The path the demo is served under behind a proxy that strips it, e.g.
+# /iotix-react (the pocketix landing page's); empty for /
+ARG PUBLIC_URL=""
+RUN REACT_APP_API_BASE_URL=$API_BASE_URL PUBLIC_URL=$PUBLIC_URL npm run build:demo
 
 # Stage 2: Serve the React app using Nginx
 FROM nginx:alpine
 
 # Copy the build files from the previous stage to the NGINX server directory
 COPY --from=build /app/demo/build /usr/share/nginx/html
+
+# Built for a path, the page asks for its files under it (/iotix-react/static/…):
+# serve them there too, so the image works whether a proxy strips the path or not
+ARG PUBLIC_URL=""
+RUN if [ -n "$PUBLIC_URL" ]; then \
+      mkdir -p "$(dirname "/usr/share/nginx/html$PUBLIC_URL")" && \
+      ln -s /usr/share/nginx/html "/usr/share/nginx/html$PUBLIC_URL"; \
+    fi
 
 # Expose port 80 to the outside world
 EXPOSE 80

@@ -649,3 +649,41 @@ describe("Write statement (shared cross-repo scenario)", () => {
     });
   });
 });
+
+// Regression test for the language dialog editing a stale language
+// (IotixEditor.tsx seeded languageString from the first props.language only,
+// so after the host passed a new language, Ok put the old one back).
+function LanguageSwapHarness() {
+  const [lang, setLang] = useState(languageMissingRoot as unknown as Language);
+
+  return (
+    <>
+      <button data-testid="swap-language" onClick={() => setLang(language as unknown as Language)}>
+        Switch language
+      </button>
+      <IotixEditor
+        language={lang}
+        program={empty as unknown as Program}
+        level={0}
+        onProgramChange={() => {}}
+        settings={{
+          menu: { enabled: true, enableToggleVisual: true, enableSaveVisual: true, enableUndo: true, enableRedo: true, enableSync: true, enableSaveText: true, enableToggleText: true, enableLang: true },
+          visualEditor: { enabled: true },
+          textEditor: { enabled: true, style: {} },
+          common: { manualSync: false },
+        } as EditorSettings}
+      />
+    </>
+  );
+}
+
+describe("IotixEditor language dialog", () => {
+  it("edits the language passed most recently, not the one it was mounted with", () => {
+    cy.mount(<LanguageSwapHarness />);
+    cy.get('[data-testid="swap-language"]').click();
+    cy.get("button:has(.pi-cog)").click();
+    cy.get(".lang-text-area").invoke("val").then((text) => {
+      expect(JSON.parse(text as string)).to.deep.equal(language);
+    });
+  });
+});

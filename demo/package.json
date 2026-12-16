@@ -1,6 +1,9 @@
 {
   "name": "vpl-frontend-demo",
   "version": "0.1.0",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
   "private": true,
   "dependencies": {
     "@testing-library/jest-dom": "^7.0.1",
@@ -23,15 +26,17 @@
     "web-vitals": "^6.2.1"
   },
   "scripts": {
-    "start": "react-scripts start --host 0.0.0.0",
-    "build": "react-scripts build",
+    "start": "REACT_APP_ANALYTICS=$ANALYTICS REACT_APP_POSTHOG_HOST=$POSTHOG_HOST react-scripts start --host 0.0.0.0",
+    "build": "REACT_APP_ANALYTICS=$ANALYTICS REACT_APP_POSTHOG_HOST=$POSTHOG_HOST react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "eslint": "eslint --config .eslintrc.custom.json --fix .",
     "cypress:open": "cypress open --component",
     "cypress:run": "cypress run --component --browser chrome",
     "cypress:run:e2e": "cypress run --e2e --browser chrome",
-    "test:e2e": "start-server-and-test \"BROWSER=none npm start\" http://localhost:3000 cypress:run:e2e"
+    "test:e2e": "start-server-and-test \"BROWSER=none npm start\" http://localhost:3000 cypress:run:e2e",
+    "typecheck:cypress": "tsc -p cypress/tsconfig.json",
+    "cypress:run:coverage": "COVERAGE=1 cypress run --component --browser chrome"
   },
   "eslintConfig": {
     "extends": [
@@ -53,12 +58,16 @@
   },
   "devDependencies": {
     "@cypress/react": "^10.0.0",
+    "@types/istanbul-lib-coverage": "^2.0.6",
     "@typescript-eslint/eslint-plugin": "^8.69.0",
     "@typescript-eslint/parser": "^8.69.0",
     "@vitejs/plugin-react": "^6.1.1",
-    "cypress": "^16.0.0",
+    "cypress": "^16.6.0",
     "eslint-config-react-app": "^7.0.1",
+    "istanbul-lib-coverage": "^3.2.2",
+    "nyc": "^17.1.0",
     "start-server-and-test": "^2.1.5",
-    "vite": "^8.2.2"
+    "vite": "^8.2.2",
+    "vite-plugin-istanbul": "^9.0.1"
   }
 }

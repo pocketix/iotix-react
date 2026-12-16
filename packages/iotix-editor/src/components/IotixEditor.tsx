@@ -4,7 +4,8 @@ import { Program as ProgramModel, Block as BlockModel } from "../model/language.
 import { Language } from "../model/meta-language.model";
 import { TextEditor } from "./TextEditor";
 import "./Program.css";
-import { ReactNode, useEffect, useRef, useState } from "react";
+import "./Validation.css";
+import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { EditorSettings, TextEditorSettings, VisualEditorSettings } from "../model/editor-settings.model";
 import { defaultSettings } from "../util/defaultSettings";
 import { generateIds, removeIds } from "../util/makeId";
@@ -14,6 +15,7 @@ import { Dialog } from "primereact/dialog";
 import { PrimeReactProvider } from "primereact/api";
 import { captureAnalyticsEvent, setAnalyticsConsent } from "../util/analytics";
 import { hasStoredConsent, storeConsent } from "../util/analyticsConsent";
+import { indexViolations, validateEditorProgram } from "../util/violations";
 
 const IotixEditor = (props: {
   program: ProgramModel,
@@ -42,12 +44,22 @@ const IotixEditor = (props: {
 
   const [settings, setSettings] = useState(() => props?.settings ?? defaultSettings);
 
+  // The text editor's JSON error, while its text does not parse.
+  const [textError, setTextError] = useState(null as string | null);
+
+  // The program shown in the visual editor, checked against the current
+  // language (also after a text-editor commit or a language dialog change).
+  // Each statement shows the violations at its own path.
+  const violations = useMemo(() => validateEditorProgram(visualProgram, language), [visualProgram, language]);
+  const violationMap = useMemo(() => indexViolations(violations), [violations]);
+
   const analyticsEnabled = settings.analytics?.enabled ?? false;
+  const analyticsApiHost = settings.analytics?.apiHost;
   const isAgreeVisible = analyticsEnabled && !hasConsented;
 
   useEffect(() => {
-    setAnalyticsConsent(analyticsEnabled && hasConsented);
-  }, [analyticsEnabled, hasConsented]);
+    setAnalyticsConsent(analyticsEnabled && hasConsented, analyticsApiHost);
+  }, [analyticsEnabled, hasConsented, analyticsApiHost]);
 
   const previousSettingsProp = useRef(props.settings);
   const previousProgramProp = useRef(props.program);
@@ -169,7 +181,7 @@ const IotixEditor = (props: {
 
   const handleAgreeClose = () => {
     storeConsent();
-    setAnalyticsConsent(true);
+    setAnalyticsConsent(true, analyticsApiHost);
     captureAnalyticsEvent('data_analysis_agreed', {
       timestamp: new Date().toISOString(),
       vpl_version: 'vpl_old'
@@ -218,6 +230,15 @@ const IotixEditor = (props: {
   }
 
   const header = <span>Language</span>;
+  // The dialog edits the language in use now, not the one the editor was
+  // mounted with: a later props.language (e.g. the host switching device
+  // groups) would otherwise be reverted by Ok.
+  const openLanguageDialog = () => {
+    setLanguageString(JSON.stringify(language, null, 2));
+    setLanguageSyntaxError(false);
+    setDialogVisible(true);
+  };
+
   const confirmLanguageDialog = () => {
     setDialogVisible(false);
     clearTimeout(timer);
@@ -278,7 +299,7 @@ const IotixEditor = (props: {
         <div className="menu-center">
           {settings.menu?.enableUndo ? <Button  icon="pi pi-undo" disabled={undoList.length < 1} onClick={undo}></Button> : <></>}
           {settings.menu?.enableRedo ? <Button  icon="pi pi-refresh" disabled={redoList.length < 1} onClick={redo}></Button> : <></>}
-          {settings.menu?.enableLang ? <Button  icon="pi pi-cog" onClick={() => setDialogVisible(true)}></Button> : <></>}
+          {settings.menu?.enableLang ? <Button  icon="pi pi-cog" onClick={openLanguageDialog}></Button> : <></>}
           {settings.menu?.enableSync ? <Button  icon="pi pi-sync" severity={settings.common.manualSync ? "info" : "secondary"} onClick={onToggleManualSync}/> : <></>}
           {props?.menu ? props?.menu : ""}
         </div>
@@ -297,11 +318,16 @@ const IotixEditor = (props: {
 
       <div className="program">
         {settings.visualEditor?.enabled ? <div className={`visual-editor ${!mobileClosedVisualEditor ? "mobile-open" : ""}`}>
-          <Block block={visualProgram.block} language={language} level={0}
+          {textError ?
+            <div className="validation-message error text-error-banner">
+              <i className="pi pi-exclamation-triangle"></i>
+              <span>The text has a JSON error; the visual editor shows the last valid program.</span>
+            </div> : <></>}
+          <Block block={visualProgram.block} language={language} level={0} path="block" violations={violationMap}
                  onUpdate={(block: BlockModel) => updateVisualProgram({...program, block})}/>
         </div> : <></>}
         {settings.textEditor?.enabled ? <div className={`text-editor ${mobileClosedVisualEditor ? "mobile-open" : ""}`}>
-          <TextEditor program={textProgram}
+          <TextEditor program={textProgram} onErrorChange={setTextError}
                       onProgramChange={(newProgram: ProgramModel) => updateTextProgram({...newProgram})}/>
         </div> : <></>}
       </div>
