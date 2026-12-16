@@ -112,7 +112,7 @@ const Expression = (props: {
   // In the open list a long name wraps after a dot first ("Water Level." |
   // "lvl_measurement_percent_full"); a piece wider than the list breaks anywhere.
   const variableItem = (option: { label: string }) =>
-    option.label.split(/(?<=\.)/).map((part, index) =>
+    (option.label.match(/[^.]*\.|[^.]+/g) ?? [option.label]).map((part, index) =>
       <span key={index} className="variable-part">{part}</span>);
 
   const footer = <>
