@@ -62,7 +62,7 @@
     "@typescript-eslint/eslint-plugin": "^8.69.0",
     "@typescript-eslint/parser": "^8.69.0",
     "@vitejs/plugin-react": "^6.1.1",
-    "cypress": "^16.0.0",
+    "cypress": "^16.6.0",
     "eslint-config-react-app": "^7.0.1",
     "istanbul-lib-coverage": "^3.2.2",
     "nyc": "^17.1.0",
